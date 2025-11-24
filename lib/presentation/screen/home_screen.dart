@@ -8,10 +8,12 @@ import 'package:easygrades/config/theme/app_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool showAppBar;
+  final Profesor? profesor; // Profesor pasado desde MainScreen
   
   const HomeScreen({
     super.key,
     this.showAppBar = false,
+    this.profesor,
   });
 
   @override
@@ -26,7 +28,27 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeApp();
+    // Si se pasa un profesor desde MainScreen, usarlo
+    if (widget.profesor != null) {
+      _profesor = widget.profesor;
+      _cargarAsignaturas();
+      setState(() {
+        _isLoading = false;
+      });
+    } else {
+      _initializeApp();
+    }
+  }
+
+  @override
+  void didUpdateWidget(HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Actualizar cuando el profesor cambie desde MainScreen
+    if (widget.profesor != oldWidget.profesor && widget.profesor != null) {
+      setState(() {
+        _profesor = widget.profesor;
+      });
+    }
   }
 
   Future<void> _initializeApp() async {

@@ -5,6 +5,7 @@ import 'package:easygrades/util/bottom_nav.dart';
 import 'package:easygrades/config/theme/app_theme.dart';
 import 'package:easygrades/models/app_database.dart';
 import 'package:easygrades/models/profesor.dart';
+import 'package:easygrades/presentation/dialogs/nombre_dialog.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -17,8 +18,9 @@ class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
   Profesor? _profesor;
 
-  final List<Widget> _screens = [
-    const HomeScreen(showAppBar: false),
+  // Crear las pantallas dinámicamente para pasar el profesor actualizado
+  List<Widget> get _screens => [
+    HomeScreen(showAppBar: false, profesor: _profesor),
     const AgregarScreen(),
   ];
 
@@ -45,6 +47,42 @@ class _MainScreenState extends State<MainScreen> {
     setState(() {
       _selectedIndex = index;
     });
+  }
+
+  Future<void> _mostrarDialogoCambiarNombre() async {
+    final nombre = await showDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => NombreDialog(
+        nombreActual: _profesor?.nombre,
+        esUsuarioNuevo: false,
+      ),
+    );
+
+    if (nombre != null && nombre.isNotEmpty) {
+      try {
+        await AppDatabase.saveProfesor(nombre);
+        await _loadProfesorData();
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Nombre actualizado a $nombre'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error al actualizar nombre: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
   }
 
   Widget _buildDrawer() {
@@ -88,6 +126,22 @@ class _MainScreenState extends State<MainScreen> {
               ],
             ),
           ),
+          // Botón para cambiar nombre del profesor
+          ListTile(
+            leading: const Icon(Icons.edit, color: Colors.blue),
+            title: const Text(
+              'Cambiar Nombre',
+              style: TextStyle(
+                color: Colors.blue,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              _mostrarDialogoCambiarNombre();
+            },
+          ),
+          const Divider(),
           ListTile(
             leading: Icon(Icons.school, color: _selectedIndex == 0 ? AppTheme.primaryBlue : Colors.grey),
             title: Text(
